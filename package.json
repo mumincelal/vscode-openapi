@@ -2,7 +2,7 @@
   "name": "vscode-openapify",
   "displayName": "OpenAPI (Swagger) Viewer",
   "description": "A VS Code extension for viewing OpenAPI specs to streamline API development.",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "license": "MIT",
   "private": "true",
   "publisher": "mumincelal",
