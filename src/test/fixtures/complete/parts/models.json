@@ -1,0 +1,6 @@
+{
+  "models": {
+    "Shop": { "type": "object" },
+    "Odd": { "x-note": { "a": 1 } }
+  }
+}

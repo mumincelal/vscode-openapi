@@ -31,7 +31,7 @@
 
 OpenAPI (Swagger) Viewer shows your API as readable documentation while you write it. It finds mistakes as you make them, and it understands `$ref`s, so you can jump to a component, rename it or create it, even if your API is split into many files.
 
-> **Renaming and quick fixes are new.** Please [report](https://github.com/mumincelal/vscode-openapi/issues) what does not work for you.
+> **Suggestions for `$ref`s, renaming and quick fixes are new.** Please [report](https://github.com/mumincelal/vscode-openapi/issues) what does not work for you.
 
 ## Features
 
@@ -47,11 +47,12 @@ OpenAPI (Swagger) Viewer shows your API as readable documentation while you writ
 - Validation of Swagger 2.0, OpenAPI 3.0 and OpenAPI 3.1
 - Errors at the exact key or value
 - Every broken `$ref`, also those to other files
-- Suggestions while you write YAML
+- Suggestions for properties while you write YAML
 
 **Find your way**
 
-- Go to the target of a `$ref`, or see it on hover
+- Pick the target of a `$ref` from a list while you type
+- Go to the target, or see it on hover
 - List everything that uses a component
 - Follow `$ref`s across files, in YAML and JSON
 
@@ -73,11 +74,11 @@ code --install-extension mumincelal.vscode-openapify
 
 It needs Visual Studio Code 1.125 or later. The [YAML extension of Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml) is installed with it.
 
-| Version     | Preview and outline | Validation | `$ref`s | Suggestions |
-| ----------- | ------------------- | ---------- | ------- | ----------- |
-| OpenAPI 3.1 | Yes                 | Yes        | Yes     | No          |
-| OpenAPI 3.0 | Yes                 | Yes        | Yes     | In YAML     |
-| Swagger 2.0 | Yes                 | Yes        | Yes     | In YAML     |
+| Version     | Preview and outline | Validation | `$ref`s | Property suggestions |
+| ----------- | ------------------- | ---------- | ------- | -------------------- |
+| OpenAPI 3.1 | Yes                 | Yes        | Yes     | No                   |
+| OpenAPI 3.0 | Yes                 | Yes        | Yes     | In YAML              |
+| Swagger 2.0 | Yes                 | Yes        | Yes     | In YAML              |
 
 ### 2. Open a file
 
@@ -108,6 +109,7 @@ Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, or <kbd>Cmd</kbd>+<kbd>Shif
 - [Suggestions](#suggestions)
 - [Outline](#outline)
 - [Splitting an API into files](#splitting-an-api-into-files)
+- [Writing references](#writing-references)
 - [Finding your way](#finding-your-way)
 - [Components used by name](#components-used-by-name)
 - [Renaming components](#renaming-components)
@@ -163,7 +165,7 @@ Other files that your API refers to are read from disk, so save them to update t
 
 ### Suggestions
 
-Press <kbd>Ctrl</kbd>+<kbd>Space</kbd> in a YAML file to see the properties that fit at the cursor. This works for Swagger 2.0 and OpenAPI 3.0.
+Press <kbd>Ctrl</kbd>+<kbd>Space</kbd> in a YAML file to see the properties that fit at the cursor. This works for Swagger 2.0 and OpenAPI 3.0. For `$ref`s, see [Writing references](#writing-references).
 
 ### Outline
 
@@ -203,6 +205,28 @@ Book:
 Everything below works in both files. A file with only components needs no `openapi` or `swagger` version, and YAML files can refer to JSON files and the other way around. Changes count before you save them.
 
 A `$ref` to a URL cannot be followed.
+
+### Writing references
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mumincelal/vscode-openapi/main/images/suggestions-dark.webp">
+    <img src="https://raw.githubusercontent.com/mumincelal/vscode-openapi/main/images/suggestions-light.webp" alt="A list of schemas from this file and other files, for an empty reference" width="760">
+  </picture>
+</p>
+
+Type `$ref: "` and pick a component. The list has what fits at that place: parameters below `parameters`, schemas below `schema`, and so on. It starts with the same file, followed by the files around it. Relative paths and quotes are written for you.
+
+To see the components of one file, type its path and a `#`, such as `schemas/book.yaml#`.
+
+<details>
+<summary><strong>When a component is not in the list</strong></summary>
+
+- **Files without an `openapi` or `swagger` version** are searched for objects that look like a component. If one is missing, type the path of its file and a `#` to see everything in it.
+- **Large workspaces** are searched up to the 500 nearest files. Files of more than a megabyte are left out.
+- **Other errors in the file**, such as wrong indentation, have to be corrected first.
+
+</details>
 
 ### Finding your way
 

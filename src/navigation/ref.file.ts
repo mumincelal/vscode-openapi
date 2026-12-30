@@ -1,3 +1,4 @@
+import path from "node:path";
 import YAML from "js-yaml";
 import * as vscode from "vscode";
 import { insertProperty } from "../utils/insert.util";
@@ -71,6 +72,22 @@ export class RefFile {
     return (
       position?.end !== undefined && position.value?.start !== position.start
     );
+  }
+
+  /**
+   * Checks if the value of a node is an object.
+   */
+  isObject(pointer: string): boolean {
+    return this.positions.get(pointer)?.mapping !== undefined;
+  }
+
+  /**
+   * Gets the pointers of all objects, except for the file itself.
+   */
+  getObjects(): string[] {
+    return [...this.positions]
+      .filter(([, { mapping }]) => mapping)
+      .map(([pointer]) => pointer);
   }
 
   /**
@@ -269,15 +286,33 @@ export const parseRef = (
     return undefined;
   }
 
-  const path = decodeRef(file);
+  const filePath = decodeRef(file);
   let uri = source;
-  if (/^([a-z]:)?[\\/]/i.test(path)) {
-    uri = vscode.Uri.file(path);
-  } else if (path) {
-    uri = vscode.Uri.joinPath(source, "..", path);
+  if (/^([a-z]:)?[\\/]/i.test(filePath)) {
+    uri = vscode.Uri.file(filePath);
+  } else if (filePath) {
+    uri = vscode.Uri.joinPath(source, "..", filePath);
   }
 
   return { uri, pointer: pointer === "/" ? "" : pointer };
+};
+
+/**
+ * Gets the path from the folder of a file to another file.
+ * @returns The path, or undefined if the files are on different drives.
+ */
+export const getRelativePath = (
+  source: vscode.Uri,
+  target: vscode.Uri
+): string | undefined => {
+  const getDrive = ({ path }: vscode.Uri) =>
+    /^\/[a-z]:/i.exec(path)?.[0].toLowerCase();
+
+  return source.scheme === target.scheme &&
+    source.authority === target.authority &&
+    getDrive(source) === getDrive(target)
+    ? path.posix.relative(path.posix.dirname(source.path), target.path)
+    : undefined;
 };
 
 /** Checks if two targets have the same pointer in the same file. */

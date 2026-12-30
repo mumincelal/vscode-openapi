@@ -1,0 +1,2 @@
+# The same line breaks on every system, like in .editorconfig
+* text=auto eol=lf

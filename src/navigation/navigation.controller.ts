@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { RefCompletionProvider } from "./ref.completion";
 import { RefFixProvider } from "./ref.fix";
 import { RefProvider } from "./ref.provider";
 import { RefRenameProvider } from "./ref.rename";
@@ -26,6 +27,11 @@ export class NavigationController {
       vscode.languages.registerRenameProvider(
         SELECTOR,
         new RefRenameProvider(repository)
+      ),
+      vscode.languages.registerCompletionItemProvider(
+        SELECTOR,
+        new RefCompletionProvider(repository),
+        ...RefCompletionProvider.TRIGGERS
       ),
       vscode.languages.registerCodeActionsProvider(
         SELECTOR,

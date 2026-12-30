@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import * as vscode from "vscode";
+import { buildPositionIndex } from "../utils/position.util";
 import { DiagnosticsService } from "../validation/diagnostics.service";
+import { toValidationErrors } from "../validation/validation.errors";
 import { ValidationService } from "../validation/validation.service";
 import { fixtureUri, openFixture } from "./helpers";
 
@@ -184,6 +186,31 @@ components:
         ["./shared.yaml#/No%20pe", 7]
       ]
     );
+  });
+
+  test("finds the $ref to another file on every system", () => {
+    const content = 'a: {$ref: "../my%20models/shared.yaml#/Nope"}\n';
+    const getText = (filePath: string, source: string, message: string) => {
+      const [{ start, end }] = toValidationErrors(
+        { errors: [{ message, source, path: ["a"] }] },
+        buildPositionIndex(content),
+        filePath
+      );
+      return content.slice(start ?? 0, end ?? 0);
+    };
+
+    for (const [filePath, source] of [
+      ["/work/api/openapi.yaml", "/work/my models/shared.yaml"],
+      ["d:\\work\\api\\openapi.yaml", "d:/work/my models/shared.yaml"]
+    ]) {
+      for (const message of ['Missing "#/Nope"', "Broken $ref in the file"]) {
+        assert.equal(
+          getText(filePath, source, message),
+          "../my%20models/shared.yaml#/Nope",
+          `${filePath}: ${message}`
+        );
+      }
+    }
   });
 
   test("points Swagger 2.0 checks to the operation or parameter", async () => {

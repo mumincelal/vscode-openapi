@@ -1,0 +1,1 @@
+{ "name": "not-an-api", "description": "x", "scripts": { "a": "b" }, "repository": { "type": "git" } }

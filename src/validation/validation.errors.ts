@@ -219,14 +219,12 @@ const fromRefError = (
 
   // The source of a missing pointer is the file without it, so the $ref itself
   // can still be in this file
-  const folder = path.posix.dirname(file);
   const [refFile, fragment] =
     positions.get(refPointer)?.value?.text.split(/#(.*)/s) ?? [];
   if (
     refFile &&
     fragment &&
-    path.posix.resolve(folder, normalizePath(refFile)) ===
-      normalizePath(source) &&
+    resolveFile(file, normalizePath(refFile)) === normalizePath(source) &&
     decodeRef(text).includes(`"#${decodeRef(fragment)}"`)
   ) {
     return createError(
@@ -240,10 +238,7 @@ const fromRefError = (
   for (const [pointer, { value }] of positions) {
     if (pointer.endsWith("/$ref") && value) {
       const target = normalizePath(value.text.split("#")[0]);
-      if (
-        target &&
-        path.posix.resolve(folder, target) === normalizePath(source)
-      ) {
+      if (target && resolveFile(file, target) === normalizePath(source)) {
         return createError(
           `${path.posix.basename(target)}: ${text}`,
           positions,
@@ -312,6 +307,17 @@ const mentions = (message: string, location: string): boolean => {
   const index = message.indexOf(location);
   const next = message[index + location.length];
   return index !== -1 && (next === undefined || /[\s/']/.test(next));
+};
+
+/**
+ * Resolves the file of a $ref. Goes by the path instead of the system, since
+ * "d:/api" is a relative path everywhere but on Windows.
+ * @param file - The normalized path of the file with the $ref.
+ * @param target - The normalized path in the $ref.
+ */
+const resolveFile = (file: string, target: string): string => {
+  const { dirname, resolve } = /^[a-z]:/i.test(file) ? path.win32 : path.posix;
+  return resolve(dirname(file), target).replace(/\\/g, "/");
 };
 
 /** Makes file paths and the file URLs of SwaggerParser comparable. */

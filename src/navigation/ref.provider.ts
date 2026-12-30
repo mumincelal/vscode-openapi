@@ -52,23 +52,7 @@ export class RefProvider
     }
 
     const { ref, file, pointer } = result;
-    const value = getValue(YAML.load(file.content), pointer);
-    const isJson = path.extname(file.uri.fsPath).toLowerCase() === ".json";
-    const lines = (isJson ? JSON.stringify(value, null, 2) : YAML.dump(value))
-      .trimEnd()
-      .split("\n");
-
-    if (lines.length > MAX_HOVER_LINES) {
-      lines.splice(MAX_HOVER_LINES, lines.length, "...");
-    }
-
-    const contents = new vscode.MarkdownString();
-    contents.appendText(
-      `${vscode.workspace.asRelativePath(file.uri)}${pointer && `#${pointer}`}`
-    );
-    contents.appendCodeblock(lines.join("\n"), isJson ? "json" : "yaml");
-
-    return new vscode.Hover(contents, ref.range);
+    return new vscode.Hover(describeNode(file, pointer), ref.range);
   }
 
   async provideReferences(
@@ -133,3 +117,29 @@ export class RefProvider
     return ref && node ? { ref, ...node } : undefined;
   }
 }
+
+/**
+ * Shows where a node is, and its content.
+ */
+export const describeNode = (
+  file: RefFile,
+  pointer: string
+): vscode.MarkdownString => {
+  const value = getValue(YAML.load(file.content), pointer);
+  const isJson = path.extname(file.uri.fsPath).toLowerCase() === ".json";
+  const lines = (isJson ? JSON.stringify(value, null, 2) : YAML.dump(value))
+    .trimEnd()
+    .split("\n");
+
+  if (lines.length > MAX_HOVER_LINES) {
+    lines.splice(MAX_HOVER_LINES, lines.length, "...");
+  }
+
+  const contents = new vscode.MarkdownString();
+  contents.appendText(
+    `${vscode.workspace.asRelativePath(file.uri)}${pointer && `#${pointer}`}`
+  );
+  contents.appendCodeblock(lines.join("\n"), isJson ? "json" : "yaml");
+
+  return contents;
+};

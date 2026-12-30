@@ -2,21 +2,13 @@ import * as vscode from "vscode";
 import {
   getName,
   getParent,
+  isComponent,
   isSpec,
-  OPENAPI_COMPONENT,
-  SWAGGER_COMPONENT,
   VALID_NAME
 } from "./ref.component";
-import type { RefFile, RefTarget } from "./ref.file";
+import type { RefTarget } from "./ref.file";
 import type { RefRepository } from "./ref.repository";
 import { RefResolver, type ResolvedNode } from "./ref.resolver";
-
-// Files without a spec have no fixed structure. These are the keys in them that
-// have a meaning in OpenAPI or JSON Schema, and the parents of such keys.
-const KEYWORD =
-  /^(get|put|post|delete|options|head|patch|trace|query|default|[1-5](\d\d|XX)|components|paths|webhooks|schemas|responses|parameters|examples?|requestBody|requestBodies|headers|securitySchemes|links|callbacks|pathItems|definitions|securityDefinitions|\$defs|properties|patternProperties|additionalProperties|items|prefixItems|allOf|anyOf|oneOf|not|schema|content)$/;
-const KEYWORD_PARENT =
-  /^\/(paths|webhooks|properties|patternProperties|content)\//;
 
 /**
  * Renames components, with every reference to them.
@@ -151,22 +143,3 @@ export class RefRenameProvider implements vscode.RenameProvider {
     return { node: { file, pointer }, range: file.getNodeRange(pointer) };
   }
 }
-
-const isComponent = (file: RefFile, pointer: string): boolean => {
-  if (!file.isProperty(pointer)) {
-    return false;
-  }
-  if (file.has("/openapi")) {
-    return OPENAPI_COMPONENT.test(pointer);
-  }
-  if (file.has("/swagger")) {
-    return SWAGGER_COMPONENT.test(pointer);
-  }
-
-  return (
-    OPENAPI_COMPONENT.test(pointer) ||
-    (pointer.split("/").length <= 3 &&
-      !KEYWORD.test(getName(pointer)) &&
-      !KEYWORD_PARENT.test(pointer))
-  );
-};

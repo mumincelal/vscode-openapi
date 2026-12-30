@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info:
+  title: Completion API
+  version: 1.0.0
+paths:
+  /pets:
+    get:
+      parameters:
+        - $ref: "PARAMETER"
+      responses:
+        "200":
+          description: The pets
+          content:
+            application/json:
+              schema: { $ref: 'SCHEMA' }
+        "404":
+          $ref: RESPONSE
+components:
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer }
+  responses:
+    NotFound:
+      description: Not found
+  schemas:
+    Pet:
+      type: object
+      properties:
+        parent:
+          $ref: "NESTED"
+    Alias:
+      $ref: "ALIAS"

@@ -1,0 +1,13 @@
+Owner:
+  type: object
+  properties:
+    pet:
+      $ref: "OWNED"
+  xml:
+    name: owner
+Gone:
+  description: It is gone
+Page:
+  name: page
+  in: query
+  schema: { type: integer }

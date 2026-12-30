@@ -1,11 +1,20 @@
 import * as vscode from "vscode";
 import { Logger } from "../logger";
-import { isSameTarget, RefFile, type RefTarget } from "./ref.file";
+import {
+  getRelativePath,
+  isSameTarget,
+  RefFile,
+  type RefTarget
+} from "./ref.file";
 import { RefResolver, type ResolvedNode } from "./ref.resolver";
 
 const FILES = "**/*.{json,yaml,yml}";
 const EXCLUDED_FILES = "**/node_modules/**";
 const BATCH_SIZE = 20;
+
+// Limits for suggestions, which have to be fast
+const MAX_NEARBY_FILES = 500;
+const MAX_NEARBY_LENGTH = 1_000_000;
 
 /**
  * Loads files with $refs and searches them. Open documents are preferred over
@@ -15,6 +24,12 @@ export class RefRepository {
   private readonly cache = new WeakMap<
     vscode.TextDocument,
     { version: number; file: RefFile | undefined }
+  >();
+
+  /** The files of the last call of loadNearby. */
+  private nearby = new Map<
+    string,
+    { content: string; file: RefFile | undefined }
   >();
 
   /**
@@ -118,6 +133,56 @@ export class RefRepository {
         }
       }
     }
+  }
+
+  /**
+   * Loads the files around a file, starting with the nearest ones. In large
+   * workspaces the files that are far away are left out.
+   * @param source - The file, which is not included.
+   * @param token - Stops the search.
+   */
+  async loadNearby(
+    source: vscode.Uri,
+    token: vscode.CancellationToken
+  ): Promise<RefFile[]> {
+    const uris = (await this.findFiles(source, token))
+      .filter((uri) => uri.toString() !== source.toString())
+      .map((uri) => ({ uri, path: getRelativePath(source, uri) }))
+      .filter(({ path }) => path !== undefined)
+      .map(({ uri, path = "" }) => ({
+        uri,
+        path,
+        depth: path.split("/").length
+      }))
+      .sort((a, b) => a.depth - b.depth || (a.path < b.path ? -1 : 1))
+      .slice(0, MAX_NEARBY_FILES);
+    const nearby: typeof this.nearby = new Map();
+
+    for (let i = 0; i < uris.length; i += BATCH_SIZE) {
+      if (token.isCancellationRequested) {
+        return [];
+      }
+
+      const batch = uris.slice(i, i + BATCH_SIZE);
+      const sources = await Promise.all(batch.map(({ uri }) => this.read(uri)));
+
+      for (const [index, source] of sources.entries()) {
+        if (source && source.content.length <= MAX_NEARBY_LENGTH) {
+          const { content } = source;
+          const key = batch[index].uri.toString();
+          const cached = this.nearby.get(key);
+          nearby.set(
+            key,
+            cached?.content === content
+              ? cached
+              : { content, file: source.parse() }
+          );
+        }
+      }
+    }
+
+    this.nearby = nearby;
+    return [...nearby.values()].flatMap(({ file }) => file ?? []);
   }
 
   /** Reads a file without parsing it. */
