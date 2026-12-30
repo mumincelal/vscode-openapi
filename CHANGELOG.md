@@ -1,3 +1,12 @@
+# [1.2.0](https://github.com/mumincelal/vscode-openapi/compare/v1.1.0...v1.2.0) (2026-12-30)
+
+### Features
+
+* add $ref completion suggestions and improve navigation ([4a2da1e](https://github.com/mumincelal/vscode-openapi/commit/4a2da1e2f7091bbfe33fe04c96fe92a51f3723f6))
+* add OpenAPI 3.1 schema and corresponding tests for property suggestions ([62e9c4e](https://github.com/mumincelal/vscode-openapi/commit/62e9c4e71abbcbe9c831b0d682ed368a22a78afb))
+* enhance YAML/JSON parsing and validation ([5d2f01d](https://github.com/mumincelal/vscode-openapi/commit/5d2f01d7e201ee719ee81225ff206918c4388288))
+* refactor schema tests to use a dedicated function for opening documents ([85b4e29](https://github.com/mumincelal/vscode-openapi/commit/85b4e292f2fc41c0167ceaee48f757551134d6bb))
+
 # [1.1.0](https://github.com/mumincelal/vscode-openapi/compare/v1.0.0...v1.1.0) (2026-01-23)
 
 
