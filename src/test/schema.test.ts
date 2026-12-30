@@ -6,6 +6,7 @@ import { activateExtension, waitFor } from "./helpers";
 
 suite("property suggestions", () => {
   const HEADER = 'openapi: 3.1.0\ninfo: {title: t, version: "1"}\n';
+  let documentCount = 0;
 
   suiteSetup(activateExtension);
 
@@ -13,12 +14,22 @@ suite("property suggestions", () => {
     vscode.commands.executeCommand("workbench.action.closeAllEditors")
   );
 
+  // Opens an unsaved document with a name of its own. The YAML extension keeps
+  // the content by name and version, and VS Code reuses names like "Untitled-1".
+  const openContent = async (content: string) => {
+    documentCount++;
+    const document = await vscode.workspace.openTextDocument(
+      vscode.Uri.parse(`untitled:suggestions-${documentCount}.yaml`)
+    );
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(document.uri, new vscode.Position(0, 0), content);
+    assert.ok(await vscode.workspace.applyEdit(edit));
+    return document;
+  };
+
   // Gets what is inserted for each suggestion at the "|" in the content
   const getSuggestions = async (content: string) => {
-    const document = await vscode.workspace.openTextDocument({
-      content: content.replace("|", ""),
-      language: "yaml"
-    });
+    const document = await openContent(content.replace("|", ""));
     const position = document.positionAt(content.indexOf("|"));
     // There are none until the YAML extension has started
     const items = await waitFor(async () => {
@@ -114,8 +125,7 @@ paths:
   });
 
   test("reports mistakes in OpenAPI 3.1, but nothing else", async () => {
-    const { uri } = await vscode.workspace.openTextDocument({
-      content: `${HEADER}paths:
+    const { uri } = await openContent(`${HEADER}paths:
   /a:
     get:
       sumary: Typo
@@ -135,9 +145,7 @@ components:
     Error: {description: Failed}
   schemas:
     Any: true
-`,
-      language: "yaml"
-    });
+`);
     const getErrors = () => vscode.languages.getDiagnostics(uri);
     await waitFor(() => getErrors().length > 0, "the error");
 
