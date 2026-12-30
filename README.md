@@ -76,7 +76,7 @@ It needs Visual Studio Code 1.125 or later. The [YAML extension of Red Hat](http
 
 | Version     | Preview and outline | Validation | `$ref`s | Property suggestions |
 | ----------- | ------------------- | ---------- | ------- | -------------------- |
-| OpenAPI 3.1 | Yes                 | Yes        | Yes     | No                   |
+| OpenAPI 3.1 | Yes                 | Yes        | Yes     | In YAML              |
 | OpenAPI 3.0 | Yes                 | Yes        | Yes     | In YAML              |
 | Swagger 2.0 | Yes                 | Yes        | Yes     | In YAML              |
 
@@ -165,7 +165,7 @@ Other files that your API refers to are read from disk, so save them to update t
 
 ### Suggestions
 
-Press <kbd>Ctrl</kbd>+<kbd>Space</kbd> in a YAML file to see the properties that fit at the cursor. This works for Swagger 2.0 and OpenAPI 3.0. For `$ref`s, see [Writing references](#writing-references).
+Press <kbd>Ctrl</kbd>+<kbd>Space</kbd> in a YAML file to see the properties that fit at the cursor. This works for Swagger 2.0, OpenAPI 3.0 and OpenAPI 3.1, where schemas also have the keywords of JSON Schema 2020-12. For `$ref`s, see [Writing references](#writing-references).
 
 ### Outline
 

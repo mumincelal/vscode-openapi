@@ -1,8 +1,10 @@
-import YAML from "js-yaml";
 import * as vscode from "vscode";
 import { Logger } from "../logger";
-import * as OpenAPI30Schema from "../schemas/openapi-3.0.json";
-import * as Swagger20Schema from "../schemas/swagger-2.0.json";
+import {
+  createSchema,
+  getSchemaName,
+  type SchemaName
+} from "./schema.provider";
 
 export class ExtensionController {
   public async loadRedhatExtension() {
@@ -28,37 +30,17 @@ export class ExtensionController {
         extension.exports.registerContributor(
           extensionContributorId,
           (uri: string) => {
-            for (const document of vscode.workspace.textDocuments) {
-              if (document.uri.toString() === uri.toString()) {
-                const yaml = YAML.load(document.getText()) as {
-                  swagger?: string;
-                  openapi?: string;
-                };
+            const document = vscode.workspace.textDocuments.find(
+              (document) => document.uri.toString() === uri.toString()
+            );
+            const name = document && getSchemaName(document.getText());
 
-                if (yaml) {
-                  Logger.info(`YAML content parsed from ${uri.toString()}`);
-                  if (yaml.swagger === "2.0") {
-                    return `${extensionContributorId}:swagger`;
-                  }
-
-                  if (yaml.openapi?.match(/^3\.0\.\d(-.+)?$/)) {
-                    return `${extensionContributorId}:openapi`;
-                  }
-                }
-              }
-            }
-
-            return null;
+            return name ? `${extensionContributorId}:${name}` : null;
           },
           (uri: string) => {
-            if (uri === `${extensionContributorId}:swagger`) {
-              return JSON.stringify(Swagger20Schema);
-            }
+            const name = uri.slice(extensionContributorId.length + 1);
 
-            if (uri === `${extensionContributorId}:openapi`) {
-              return JSON.stringify(OpenAPI30Schema);
-            }
-            return null;
+            return JSON.stringify(createSchema(name as SchemaName));
           }
         );
       } catch (error) {

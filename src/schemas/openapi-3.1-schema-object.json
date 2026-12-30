@@ -1,0 +1,133 @@
+{
+  "$comment": "Replaces the definition of the Schema Object in openapi-3.1.json, which allows everything. Has the keywords of https://json-schema.org/draft/2020-12/schema and https://spec.openapis.org/oas/3.1/meta/2024-11-10, except the ones that are rare in API descriptions, like $id and $dynamicRef. Every other keyword is allowed, but not suggested.",
+  "$dynamicAnchor": "meta",
+  "type": ["object", "boolean"],
+  "properties": {
+    "$ref": { "type": "string", "format": "uri-reference" },
+    "$comment": { "type": "string" },
+    "$defs": { "$ref": "#/$defs/schema/$defs/schemas" },
+
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "default": true,
+    "deprecated": { "type": "boolean" },
+    "readOnly": { "type": "boolean" },
+    "writeOnly": { "type": "boolean" },
+    "examples": { "type": "array", "items": true },
+
+    "type": {
+      "anyOf": [
+        { "$ref": "#/$defs/schema/$defs/type" },
+        {
+          "type": "array",
+          "items": { "$ref": "#/$defs/schema/$defs/type" },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      ]
+    },
+    "const": true,
+    "enum": { "type": "array", "items": true },
+    "format": { "type": "string" },
+
+    "multipleOf": { "type": "number", "exclusiveMinimum": 0 },
+    "maximum": { "type": "number" },
+    "exclusiveMaximum": { "type": "number" },
+    "minimum": { "type": "number" },
+    "exclusiveMinimum": { "type": "number" },
+
+    "maxLength": { "type": "integer", "minimum": 0 },
+    "minLength": { "type": "integer", "minimum": 0 },
+    "pattern": { "type": "string", "format": "regex" },
+    "contentEncoding": { "type": "string" },
+    "contentMediaType": { "type": "string" },
+    "contentSchema": { "$dynamicRef": "#meta" },
+
+    "items": { "$dynamicRef": "#meta" },
+    "prefixItems": { "$ref": "#/$defs/schema/$defs/schemaArray" },
+    "unevaluatedItems": { "$dynamicRef": "#meta" },
+    "contains": { "$dynamicRef": "#meta" },
+    "maxContains": { "type": "integer", "minimum": 0 },
+    "minContains": { "type": "integer", "minimum": 0 },
+    "maxItems": { "type": "integer", "minimum": 0 },
+    "minItems": { "type": "integer", "minimum": 0 },
+    "uniqueItems": { "type": "boolean" },
+
+    "properties": { "$ref": "#/$defs/schema/$defs/schemas" },
+    "patternProperties": {
+      "$ref": "#/$defs/schema/$defs/schemas",
+      "propertyNames": { "format": "regex" }
+    },
+    "additionalProperties": { "$dynamicRef": "#meta" },
+    "unevaluatedProperties": { "$dynamicRef": "#meta" },
+    "propertyNames": { "$dynamicRef": "#meta" },
+    "required": { "$ref": "#/$defs/schema/$defs/names" },
+    "dependentRequired": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/schema/$defs/names" }
+    },
+    "dependentSchemas": { "$ref": "#/$defs/schema/$defs/schemas" },
+    "maxProperties": { "type": "integer", "minimum": 0 },
+    "minProperties": { "type": "integer", "minimum": 0 },
+
+    "allOf": { "$ref": "#/$defs/schema/$defs/schemaArray" },
+    "anyOf": { "$ref": "#/$defs/schema/$defs/schemaArray" },
+    "oneOf": { "$ref": "#/$defs/schema/$defs/schemaArray" },
+    "not": { "$dynamicRef": "#meta" },
+    "if": { "$dynamicRef": "#meta" },
+    "then": { "$dynamicRef": "#meta" },
+    "else": { "$dynamicRef": "#meta" },
+
+    "discriminator": {
+      "type": "object",
+      "properties": {
+        "propertyName": { "type": "string" },
+        "mapping": { "$ref": "#/$defs/map-of-strings" }
+      },
+      "required": ["propertyName"],
+      "$ref": "#/$defs/specification-extensions",
+      "unevaluatedProperties": false
+    },
+    "externalDocs": { "$ref": "#/$defs/external-documentation" },
+    "xml": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "namespace": { "type": "string", "format": "uri" },
+        "prefix": { "type": "string" },
+        "attribute": { "type": "boolean" },
+        "wrapped": { "type": "boolean" }
+      },
+      "$ref": "#/$defs/specification-extensions",
+      "unevaluatedProperties": false
+    },
+    "example": true
+  },
+  "$defs": {
+    "type": {
+      "enum": [
+        "array",
+        "boolean",
+        "integer",
+        "null",
+        "number",
+        "object",
+        "string"
+      ]
+    },
+    "names": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "schemas": {
+      "type": "object",
+      "additionalProperties": { "$dynamicRef": "#meta" }
+    },
+    "schemaArray": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$dynamicRef": "#meta" }
+    }
+  }
+}
