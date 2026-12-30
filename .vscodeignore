@@ -1,6 +1,7 @@
 .vscode/**
 .vscode-test/**
 src/**
+out/test/**
 .gitignore
 .yarnrc
 vsc-extension-quickstart.md
@@ -12,7 +13,6 @@ vsc-extension-quickstart.md
 .editorconfig
 CHANGELOG.md
 README.md
-LICENSE
 package.json
 package-lock.json
 yarn.lock
@@ -25,3 +25,7 @@ biome.json
 .hooks/**
 .github/**
 .changeset/**
+.claude/**
+.husky/**
+images/**
+!images/logo.png

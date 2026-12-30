@@ -1,0 +1,61 @@
+openapi: 3.0.3
+info:
+  title: Animals API
+  version: 1.0.0
+security:
+  - api_key: []
+paths:
+  /animals:
+    get:
+      security:
+        - api_key: []
+      responses:
+        "200":
+          description: The animals
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Animal' }
+              example:
+                security:
+                  - api_key: "not a reference"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "models.json#/models/Error"
+components:
+  securitySchemes:
+    api_key:
+      type: apiKey
+      name: api_key
+      in: header
+  schemas:
+    Animal:
+      oneOf:
+        - $ref: "#/components/schemas/Cat"
+        - $ref: "#/components/schemas/Dog"
+      discriminator:
+        propertyName: kind
+        mapping:
+          cat: Cat
+          dog: "#/components/schemas/Dog"
+    Cat:
+      type: object
+      properties:
+        kind: { type: string }
+        parent:
+          $ref: "#/components/schemas/Cat"
+    Dog:
+      type: object
+      properties:
+        kind: { type: string }
+        name: { type: string }
+    Alias:
+      $ref: "#/components/schemas/Dog"
+    Name:
+      $ref: "#/components/schemas/Dog/properties/name"
+    AliasName:
+      $ref: "#/components/schemas/Alias/properties/name"
+    Error:
+      $ref: "models.json#/models/Error"

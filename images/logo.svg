@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="OpenAPI Viewer">
+  <rect width="128" height="128" fill="#17875a" rx="28"/>
+  <g transform="translate(7.68 7.68) scale(0.88)">
+  <g fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="#a9ecc9" d="M51 28H47A14 14 0 0 0 33 42V52A12 12 0 0 1 21 64A12 12 0 0 1 33 76V86A14 14 0 0 0 47 100H51"/>
+  <path stroke="#ffffff" d="M77 28H81A14 14 0 0 1 95 42V52A12 12 0 0 0 107 64A12 12 0 0 0 95 76V86A14 14 0 0 1 81 100H77"/></g>
+  <circle cx="64" cy="64" r="12" fill="#ffffff"/></g>
+</svg>

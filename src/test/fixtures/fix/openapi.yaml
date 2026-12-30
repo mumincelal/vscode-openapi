@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info:
+  title: Fix API
+  version: 1.0.0
+paths:
+  /pets:
+    get:
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: The pets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+        "404":
+          $ref: "common.json#/NotFound"
+        "500":
+          $ref: "common.json#/Known"
+components:
+  schemas:
+    # The first schema
+    Valid:
+      type: object
+      properties:
+        file: { $ref: "new/models.yaml#/Model" }
+        bad: { $ref: "#/components/schema/Typo" }
+        deep: { $ref: "#/components/schemas/Valid/properties/none" }
+        remote: { $ref: "https://example.com/a.yaml" }
+        ok: { $ref: "#/components/schemas/Valid" }
+
+  # Not a schema
+  headers: {}

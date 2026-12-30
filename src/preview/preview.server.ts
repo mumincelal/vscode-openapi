@@ -5,23 +5,56 @@ import SwaggerParser from "@apidevtools/swagger-parser";
 import express from "express";
 import { Server as SocketIoServer } from "socket.io";
 import { BaseServer } from "../base/base.server";
+import type { PreviewOptions } from "../config";
 import { Logger } from "../logger";
 
 const FILE_CONTENT: Record<string, any> = {};
 
 export class PreviewServer extends BaseServer {
-  constructor(host: string, port: number) {
+  private startup: Promise<void> | null = null;
+  private readonly versions = new Map<string, number>();
+
+  /**
+   * @param host - The host to listen on.
+   * @param port - The port to listen on. By default the OS picks a free one, so
+   * several VS Code windows can run a preview at the same time.
+   * @param getOptions - Gets the Swagger UI options for a new preview.
+   */
+  constructor(
+    host: string,
+    port = 0,
+    private readonly getOptions?: () => PreviewOptions
+  ) {
     super(host, port);
   }
 
   /**
-   * Initializes the server.
+   * Initializes the server. Concurrent calls share the same startup, and a
+   * failed startup can be retried.
+   * @returns A promise that resolves when the server is listening.
    */
-  async initialize(rootPath: string): Promise<void> {
-    if (this.isServerRunning) {
-      return;
-    }
+  initialize(rootPath: string): Promise<void> {
+    this.startup ??= this.start(rootPath).catch((error) => {
+      this.stop();
+      throw error;
+    });
 
+    return this.startup;
+  }
+
+  /**
+   * Stops the server.
+   */
+  stop(): void {
+    this.io?.disconnectSockets(true);
+    super.stop();
+    this.startup = null;
+  }
+
+  /**
+   * Creates the HTTP and Socket.IO servers and starts listening.
+   */
+  private async start(rootPath: string): Promise<void> {
     const app = express();
     app.use(express.static(rootPath));
     app.use(
@@ -41,15 +74,13 @@ export class PreviewServer extends BaseServer {
     this.server = createServer(app);
     this.io = new SocketIoServer(this.server);
 
-    app.set("host", this.host);
-    app.set("port", this.port);
-
-    this.startServer();
     this.startSocketIo();
+    await this.startServer();
   }
 
   /**
-   * Updates the file content.
+   * Updates the file content. If a newer update starts before this one is
+   * bundled, this one is dropped.
    * @param filePath
    * @param fileHash
    * @param content
@@ -61,16 +92,22 @@ export class PreviewServer extends BaseServer {
     fileHash: string,
     content: any
   ): Promise<void> {
-    try {
-      FILE_CONTENT[fileHash] = await SwaggerParser.bundle(
-        filePath,
-        content,
-        {}
-      );
+    const version = (this.versions.get(fileHash) ?? 0) + 1;
+    this.versions.set(fileHash, version);
 
-      this.io?.to(fileHash).emit("UPDATE", content);
+    try {
+      const spec = await SwaggerParser.bundle(filePath, content, {});
+
+      if (this.versions.get(fileHash) !== version) {
+        return;
+      }
+
+      FILE_CONTENT[fileHash] = spec;
+      this.io?.to(fileHash).emit("UPDATE", spec);
     } catch (error) {
-      throw new Error("Failed to update file content");
+      throw new Error(
+        `Failed to load ${path.basename(filePath)}: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
   }
 
@@ -78,23 +115,41 @@ export class PreviewServer extends BaseServer {
    * Gets the URL for the specified file hash.
    * @param fileHash The hash of the file.
    * @returns The URL for the file.
+   * @throws Error if the server is not listening.
    */
   getUrl(fileHash: string): string {
-    return `http://${this.host}:${this.port}/${fileHash}`;
+    const address = this.server?.address();
+
+    if (!address || typeof address === "string") {
+      throw new Error("Preview server is not running.");
+    }
+
+    return `http://${this.host}:${address.port}/${fileHash}`;
   }
 
   /**
    * Starts the server.
+   * @returns A promise that resolves when the server is listening.
    */
-  private startServer(): void {
-    if (this.server) {
-      this.server.listen(this.port, this.host, () => {
-        this.isServerRunning = true;
-        Logger.log(`Server running at http://${this.host}:${this.port}`);
-      });
-    } else {
+  private startServer(): Promise<void> {
+    const server = this.server;
+
+    if (!server) {
       throw new Error("Server is not initialized.");
     }
+
+    return new Promise((resolve, reject) => {
+      server.on("error", (error) => {
+        Logger.error(`Preview server error: ${error.message}`);
+        reject(new Error(`Preview server failed: ${error.message}`));
+      });
+
+      server.listen(this.port, this.host, () => {
+        this.isServerRunning = true;
+        Logger.log(`Server running at ${this.getUrl("")}`);
+        resolve();
+      });
+    });
   }
 
   /**
@@ -110,7 +165,7 @@ export class PreviewServer extends BaseServer {
 
           const fileHash = data.fileHash;
           socket.join(fileHash);
-          fn(FILE_CONTENT[fileHash]);
+          fn(FILE_CONTENT[fileHash], this.getOptions?.() ?? {});
         });
 
         socket.on("disconnect", () => {

@@ -4,10 +4,13 @@
     "target": "ES2022",
     "outDir": "out",
     "lib": ["ES2022"],
+    "types": ["node", "mocha"],
     "sourceMap": true,
     "rootDir": "src",
     /* enable all strict type-checking options */
     "strict": true,
+    /* The types of @apidevtools/swagger-parser do not compile on their own */
+    "skipLibCheck": true,
     /* Allow importing JSON files */
     "resolveJsonModule": true
     /* Additional Checks */

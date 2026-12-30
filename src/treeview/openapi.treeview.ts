@@ -1,6 +1,12 @@
 import * as vscode from "vscode";
 import { Logger } from "../logger";
-import { parseFileContent } from "../utils/parser.util";
+import { parseDocumentContent } from "../utils/parser.util";
+import {
+  appendPointer,
+  buildPositionIndex,
+  findLine,
+  type PositionIndex
+} from "../utils/position.util";
 
 /**
  * Represents an item in the OpenAPI tree view.
@@ -11,7 +17,8 @@ export class OpenApiTreeItem extends vscode.TreeItem {
     public readonly collapsibleState: vscode.TreeItemCollapsibleState,
     public readonly value?: unknown,
     public readonly path?: string,
-    public readonly line?: number
+    public readonly line?: number,
+    public readonly pointer: string = ""
   ) {
     super(label, collapsibleState);
 
@@ -132,7 +139,7 @@ export class OpenApiTreeDataProvider implements vscode.TreeDataProvider<OpenApiT
     this._onDidChangeTreeData.event;
 
   private parsedSpec: Record<string, unknown> | null = null;
-  private documentContent: string = "";
+  private positions: PositionIndex = new Map();
   private isValidSpec: boolean = false;
 
   constructor() {}
@@ -174,26 +181,12 @@ export class OpenApiTreeDataProvider implements vscode.TreeDataProvider<OpenApiT
 
     try {
       const content = document.getText();
-      this.documentContent = content;
-
-      let ext: string;
-      switch (document.languageId) {
-        case "json":
-          ext = ".json";
-          break;
-        case "yaml":
-        case "yml":
-          ext = ".yaml";
-          break;
-        default:
-          ext = ".plaintext";
-      }
-
-      const parsed = parseFileContent(content, ext) as Record<string, unknown>;
+      const parsed = parseDocumentContent(content, document.languageId) as Record<string, unknown>;
 
       // Check if it's an OpenAPI/Swagger document
       if (parsed && typeof parsed === "object" && (parsed.swagger || parsed.openapi)) {
         this.parsedSpec = parsed;
+        this.positions = this.indexPositions(content);
         this.isValidSpec = true;
         Logger.info(`OpenAPI tree view updated for: ${document.fileName}`);
       } else {
@@ -262,8 +255,9 @@ export class OpenApiTreeDataProvider implements vscode.TreeDataProvider<OpenApiT
       if (key in this.parsedSpec) {
         const value = this.parsedSpec[key];
         const collapsibleState = this.getCollapsibleState(value);
-        const line = this.findLineNumber(key);
-        items.push(new OpenApiTreeItem(key, collapsibleState, value, key, line));
+        const pointer = appendPointer("", key);
+        const line = findLine(this.positions, pointer);
+        items.push(new OpenApiTreeItem(key, collapsibleState, value, key, line, pointer));
       }
     }
 
@@ -272,8 +266,9 @@ export class OpenApiTreeDataProvider implements vscode.TreeDataProvider<OpenApiT
       if (!orderedKeys.includes(key)) {
         const value = this.parsedSpec[key];
         const collapsibleState = this.getCollapsibleState(value);
-        const line = this.findLineNumber(key);
-        items.push(new OpenApiTreeItem(key, collapsibleState, value, key, line));
+        const pointer = appendPointer("", key);
+        const line = findLine(this.positions, pointer);
+        items.push(new OpenApiTreeItem(key, collapsibleState, value, key, line, pointer));
       }
     }
 
@@ -291,8 +286,9 @@ export class OpenApiTreeDataProvider implements vscode.TreeDataProvider<OpenApiT
         const label = this.getArrayItemLabel(item, index);
         const collapsibleState = this.getCollapsibleState(item);
         const path = `${element.path}[${index}]`;
-        const line = this.findLineNumber(path);
-        return new OpenApiTreeItem(label, collapsibleState, item, path, line);
+        const pointer = appendPointer(element.pointer, index);
+        const line = findLine(this.positions, pointer);
+        return new OpenApiTreeItem(label, collapsibleState, item, path, line, pointer);
       });
     }
 
@@ -300,8 +296,9 @@ export class OpenApiTreeDataProvider implements vscode.TreeDataProvider<OpenApiT
       return Object.entries(value as Record<string, unknown>).map(([key, val]) => {
         const collapsibleState = this.getCollapsibleState(val);
         const path = element.path ? `${element.path}.${key}` : key;
-        const line = this.findLineNumber(key, element.path);
-        return new OpenApiTreeItem(key, collapsibleState, val, path, line);
+        const pointer = appendPointer(element.pointer, key);
+        const line = findLine(this.positions, pointer);
+        return new OpenApiTreeItem(key, collapsibleState, val, path, line, pointer);
       });
     }
 
@@ -341,30 +338,16 @@ export class OpenApiTreeDataProvider implements vscode.TreeDataProvider<OpenApiT
   }
 
   /**
-   * Finds the line number for a given key in the document.
+   * Indexes the positions in the document. The tree still works without them, so a
+   * failure only disables navigation.
    */
-  private findLineNumber(key: string, parentPath?: string): number | undefined {
-    if (!this.documentContent) {
-      return undefined;
+  private indexPositions(content: string): PositionIndex {
+    try {
+      return buildPositionIndex(content);
+    } catch (error) {
+      Logger.warn(`Failed to index positions for tree view: ${error instanceof Error ? error.message : String(error)}`);
+      return new Map();
     }
-
-    const lines = this.documentContent.split("\n");
-    const searchKey = key.replace(/\[(\d+)\]$/, "");
-
-    // Simple search - look for the key in the document
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      // Match JSON format: "key":
-      if (line.includes(`"${searchKey}":`)) {
-        return i;
-      }
-      // Match YAML format: key:
-      if (line.match(new RegExp(`^\\s*${searchKey}\\s*:`))) {
-        return i;
-      }
-    }
-
-    return undefined;
   }
 
   /**

@@ -1,0 +1,8 @@
+# A file with only components
+Pet:
+  type: object
+  properties:
+    parent:
+      $ref: "#/Pet"
+    error:
+      $ref: "../common.json#/Error"

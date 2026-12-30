@@ -4,8 +4,13 @@
  */
 import * as vscode from "vscode";
 import type { Command } from "./base/base.command";
+import { SpecContextController } from "./context/spec-context.controller";
 import { ExtensionController } from "./extension/extension.controller";
-import { PreviewCommand } from "./preview/preview.command";
+import { NavigationController } from "./navigation/navigation.controller";
+import {
+  PreviewCommand,
+  PreviewInBrowserCommand
+} from "./preview/preview.command";
 import { PreviewController } from "./preview/preview.controller";
 import { TreeViewController } from "./treeview/treeview.controller";
 import { ValidationController } from "./validation/validation.controller";
@@ -22,9 +27,20 @@ export function activate(context: vscode.ExtensionContext): void {
   // Initialize preview functionality
   const previewController = new PreviewController(context);
   registerCommand(context, new PreviewCommand(previewController), "preview");
+  registerCommand(
+    context,
+    new PreviewInBrowserCommand(previewController),
+    "previewInBrowser"
+  );
+
+  // Track OpenAPI/Swagger files for menus and keybindings
+  new SpecContextController(context);
 
   // Initialize validation for OpenAPI/Swagger files
   new ValidationController(context);
+
+  // Initialize navigation between $refs
+  new NavigationController(context);
 
   // Initialize tree view for OpenAPI/Swagger files
   new TreeViewController(context);

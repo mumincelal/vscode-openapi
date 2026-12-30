@@ -2,3 +2,7 @@ allowBuilds:
   '@scarf/scarf': false
   '@vscode/vsce-sign': false
   keytar: false
+
+# vsce collects the dependencies to package with "npm list", which fails on the
+# default layout of pnpm
+nodeLinker: hoisted

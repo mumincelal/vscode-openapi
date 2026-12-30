@@ -4,17 +4,18 @@ const API_KEYWORDS = ["swagger", '"swagger"', "openapi", '"openapi"'];
 
 export interface ValidationError {
   message: string;
-  line?: number;
-  column?: number;
+  /** Start offset. If unknown, the swagger/openapi keyword is highlighted. */
+  start?: number;
+  /** End offset. If unknown, the rest of the line is highlighted. */
+  end?: number;
 }
 
 export class DiagnosticsService {
   private readonly diagnosticCollection: vscode.DiagnosticCollection;
 
   constructor() {
-    this.diagnosticCollection = vscode.languages.createDiagnosticCollection(
-      "openapi-validator"
-    );
+    this.diagnosticCollection =
+      vscode.languages.createDiagnosticCollection("openapi-validator");
   }
 
   /**
@@ -63,23 +64,7 @@ export class DiagnosticsService {
     document: vscode.TextDocument,
     error: ValidationError
   ): vscode.Diagnostic {
-    let range: vscode.Range;
-
-    if (error.line !== undefined && error.line >= 0) {
-      // Use the specific line from the error
-      const lineIndex = Math.min(error.line, document.lineCount - 1);
-      const lineText = document.lineAt(lineIndex);
-      const column = error.column ?? 0;
-      range = new vscode.Range(
-        lineIndex,
-        column,
-        lineIndex,
-        lineText.text.length
-      );
-    } else {
-      // Find the swagger/openapi keyword line to show the error
-      range = this.findApiKeywordRange(document);
-    }
+    const range = this.getRange(document, error);
 
     const diagnostic = new vscode.Diagnostic(
       range,
@@ -91,6 +76,29 @@ export class DiagnosticsService {
     diagnostic.code = "openapi-validation";
 
     return diagnostic;
+  }
+
+  /**
+   * Gets the range to highlight for a validation error.
+   * @param document - The text document.
+   * @param error - The validation error.
+   * @returns The range of the error.
+   */
+  private getRange(
+    document: vscode.TextDocument,
+    error: ValidationError
+  ): vscode.Range {
+    if (error.start === undefined) {
+      return this.findApiKeywordRange(document);
+    }
+
+    const start = document.positionAt(error.start);
+    const end =
+      error.end === undefined
+        ? document.lineAt(start.line).range.end
+        : document.positionAt(error.end);
+
+    return new vscode.Range(start, end);
   }
 
   /**

@@ -1,8 +1,4 @@
-export const hashString = (data: string): string => {
-  let hash = 0;
-  for (let i = 0; i < data.length; i++) {
-    hash += (data.charCodeAt(i) * 31) ** (data.length - i);
-    hash = hash & hash;
-  }
-  return hash.toString();
-};
+import { createHash } from "node:crypto";
+
+export const hashString = (data: string): string =>
+  createHash("sha256").update(data).digest("hex");

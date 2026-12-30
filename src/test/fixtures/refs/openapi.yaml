@@ -1,0 +1,38 @@
+openapi: 3.0.3
+info:
+  title: Pets API
+  version: 1.0.0
+paths:
+  /pets/{id}:
+    get:
+      responses:
+        "200":
+          description: The pet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "./common.json#/Error" }
+components:
+  schemas:
+    Pet:
+      $ref: "./my%20schemas/pet.yaml#/Pet"
+    Copy:
+      $ref: "#/paths/~1pets~1%7Bid%7D/get"
+    Id:
+      $ref: "#/components/schemas/Direct/properties/id"
+    Direct:
+      $ref: "#/components/schemas/Base"
+    Base:
+      type: object
+      properties:
+        id:
+          type: string
+    Broken:
+      $ref: "#/components/schemas/Nope"
+    Remote:
+      $ref: "https://example.com/pet.yaml#/Pet"

@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    if: github.repository_owner == 'mumincelal' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    env:
+      # Keeps git hooks from being installed and packaged
+      HUSKY: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # semantic-release reads all commits and tags
+          fetch-depth: 0
+
+      # Uses the version in the packageManager field of package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          # semantic-release needs Node.js 26.13 or later
+          node-version: 26.x
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm exec biome lint
+
+      - name: Build
+        run: pnpm build
+
+      # VS Code needs a display, which Linux runners do not have
+      - name: Test
+        run: xvfb-run -a pnpm test
+
+      - name: Release
+        run: pnpm exec semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VSCE_PAT: ${{ secrets.VSCODE_MARKETPLACE_TOKEN }}
+          OVSX_PAT: ${{ secrets.OVSX_MARKETPLACE_TOKEN }}

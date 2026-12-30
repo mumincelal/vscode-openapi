@@ -1,0 +1,4 @@
+Broken:
+  $ref: "./does-not-exist.yaml"
+Valid:
+  type: string

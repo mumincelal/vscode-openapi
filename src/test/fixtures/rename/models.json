@@ -1,0 +1,13 @@
+{
+  "models": {
+    "Error": {
+      "type": "object",
+      "properties": {
+        "animal": { "$ref": "openapi.yaml#\/components\/schemas\/Dog" },
+        "message": { "type": "string" }
+      }
+    },
+    "Message": { "$ref": "openapi.yaml#/components/schemas/Error/properties/message" },
+    "Unused": { "type": "string" }
+  }
+}

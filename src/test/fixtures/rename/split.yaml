@@ -1,0 +1,22 @@
+openapi: 3.0.3
+info:
+  title: All schemas are in another file
+  version: 1.0.0
+paths:
+  /errors:
+    get:
+      responses:
+        default:
+          description: An error
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Error"
+                discriminator:
+                  propertyName: kind
+                  mapping:
+                    error: Error
+components:
+  schemas:
+    $ref: "models.json#/models"

@@ -22,7 +22,7 @@
     <script src="node_modules/swagger-ui-dist/swagger-ui-standalone-preset.js"></script>
     <script src="/socket.io/socket.io.js"></script>
     <script>
-      function buildSwaggerUI(jsonSpec) {
+      function buildSwaggerUI(jsonSpec, options) {
         const ui = SwaggerUIBundle({
           // The ID of a DOM element inside which SwaggerUI will put its user interface.
           dom_id: '#swagger-editor',
@@ -112,22 +112,37 @@
           // withCredentials: false,
           // It persists authorization data and it would not be lost on browser close/refresh.
           // persistAuthorization: false
+          // Options from the VS Code settings.
+          ...options
         });
 
         window.ui = ui;
+      }
+
+      // Replaces the spec but keeps the UI state, e.g. expanded operations.
+      function updateSpec(jsonSpec) {
+        window.ui?.specActions.updateSpec(JSON.stringify(jsonSpec));
       }
 
       window.onload = () => {
         const socket = io.connect();
         const fileHash = '%FILE_HASH%';
 
-        socket.emit('INITIALIZE', {
-          fileHash
-        }, (jsonSpec) => buildSwaggerUI(jsonSpec));
-
+        // Also runs after a reconnect, to receive updates again.
+        socket.on('connect', () => {
+          socket.emit('INITIALIZE', {
+            fileHash
+          }, (jsonSpec, options) => {
+            if (window.ui) {
+              updateSpec(jsonSpec);
+            } else {
+              buildSwaggerUI(jsonSpec, options);
+            }
+          });
+        });
 
         socket.on('UPDATE', (jsonSpec) => {
-          buildSwaggerUI(jsonSpec);
+          updateSpec(jsonSpec);
         });
       }
     </script>

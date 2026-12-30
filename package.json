@@ -17,18 +17,40 @@
   "engines": {
     "vscode": "^1.125.0"
   },
-  "extensionDependencies": ["redhat.vscode-yaml"],
-  "categories": ["Other"],
-  "keywords": ["vscode", "openapi", "swagger", "api", "development", "preview"],
+  "extensionDependencies": [
+    "redhat.vscode-yaml"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "vscode",
+    "openapi",
+    "swagger",
+    "api",
+    "development",
+    "preview"
+  ],
   "main": "./out/extension.js",
   "icon": "images/logo.png",
-  "activationEvents": ["onLanguage:json", "onLanguage:yaml", "onLanguage:yml"],
+  "activationEvents": [
+    "onLanguage:json",
+    "onLanguage:yaml",
+    "onLanguage:yml"
+  ],
   "contributes": {
     "commands": [
       {
         "command": "vscode-openapify.preview",
         "category": "VSCode OpenAPI",
-        "title": "Preview Swagger File"
+        "title": "Preview Swagger File",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "vscode-openapify.previewInBrowser",
+        "category": "VSCode OpenAPI",
+        "title": "Preview Swagger File in Browser",
+        "icon": "$(link-external)"
       },
       {
         "command": "vscode-openapify.refreshTreeView",
@@ -37,6 +59,61 @@
         "icon": "$(refresh)"
       }
     ],
+    "keybindings": [
+      {
+        "command": "vscode-openapify.preview",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v",
+        "when": "editorTextFocus && resource in vscode-openapify.specs"
+      }
+    ],
+    "configuration": {
+      "title": "OpenAPI (Swagger) Viewer",
+      "properties": {
+        "vscode-openapify.preview.port": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 65535,
+          "order": 1,
+          "markdownDescription": "Port of the preview server. `0` picks a free port, so several windows can show previews at the same time. Reload the window to apply a change."
+        },
+        "vscode-openapify.preview.docExpansion": {
+          "type": "string",
+          "enum": [
+            "list",
+            "full",
+            "none"
+          ],
+          "enumDescriptions": [
+            "Expand only the tags.",
+            "Expand the tags and operations.",
+            "Expand nothing."
+          ],
+          "default": "list",
+          "order": 2,
+          "description": "What is expanded when a preview opens."
+        },
+        "vscode-openapify.preview.filter": {
+          "type": "boolean",
+          "default": false,
+          "order": 3,
+          "description": "Show a box to filter operations by tag. Applies to new previews."
+        },
+        "vscode-openapify.preview.persistAuthorization": {
+          "type": "boolean",
+          "default": false,
+          "order": 4,
+          "markdownDescription": "Keep authorization data when a preview is reopened. To keep it between sessions, also set a fixed `#vscode-openapify.preview.port#`. Applies to new previews."
+        },
+        "vscode-openapify.validation.enabled": {
+          "type": "boolean",
+          "default": true,
+          "order": 5,
+          "description": "Validate OpenAPI and Swagger files and report problems."
+        }
+      }
+    },
     "viewsContainers": {
       "activitybar": [
         {
@@ -57,6 +134,18 @@
       ]
     },
     "menus": {
+      "editor/title": [
+        {
+          "command": "vscode-openapify.preview",
+          "when": "resource in vscode-openapify.specs",
+          "group": "navigation"
+        },
+        {
+          "command": "vscode-openapify.previewInBrowser",
+          "when": "resource in vscode-openapify.specs",
+          "group": "OpenAPIViewer"
+        }
+      ],
       "view/title": [
         {
           "command": "vscode-openapify.refreshTreeView",
@@ -78,6 +167,21 @@
         {
           "when": "resourceLangId == yml",
           "command": "vscode-openapify.preview",
+          "group": "OpenAPIViewer"
+        },
+        {
+          "when": "resourceLangId == json",
+          "command": "vscode-openapify.previewInBrowser",
+          "group": "OpenAPIViewer"
+        },
+        {
+          "when": "resourceLangId == yaml",
+          "command": "vscode-openapify.previewInBrowser",
+          "group": "OpenAPIViewer"
+        },
+        {
+          "when": "resourceLangId == yml",
+          "command": "vscode-openapify.previewInBrowser",
           "group": "OpenAPIViewer"
         }
       ]
@@ -104,37 +208,38 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@apidevtools/json-schema-ref-parser": "^15.5.0",
-    "@apidevtools/swagger-parser": "^12.1.0",
-    "express": "^5.2.1",
-    "js-yaml": "^5.2.1",
-    "socket.io": "^4.8.3",
-    "swagger-ui-dist": "^5.31.0"
+    "@apidevtools/json-schema-ref-parser": "^16.1.12",
+    "@apidevtools/swagger-parser": "^13.1.1",
+    "express": "^5.3.0",
+    "js-yaml": "^5.6.2",
+    "socket.io": "^4.8.4",
+    "swagger-ui-dist": "^5.36.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.4",
-    "@changesets/cli": "^2.31.1",
-    "@commitlint/cli": "^21.2.1",
-    "@commitlint/config-conventional": "^21.2.0",
-    "@semantic-release/changelog": "^6.0.3",
-    "@semantic-release/git": "^10.0.1",
+    "@biomejs/biome": "^2.6.12",
+    "@changesets/cli": "^3.2.0",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@semantic-release/changelog": "^8.0.0",
+    "@semantic-release/git": "^12.0.0",
     "@types/express": "^5.0.6",
     "@types/js-yaml": "^4.0.9",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.1.1",
-    "@types/vscode": "^1.108.1",
-    "@types/ws": "^8.18.1",
-    "@vscode/test-cli": "^0.0.15",
-    "@vscode/test-electron": "^3.0.0",
-    "@vscode/vsce": "^3.7.1",
-    "commitizen": "^4.3.1",
-    "cz-conventional-changelog": "^3.3.0",
+    "@types/node": "^26.6.12",
+    "@types/vscode": "~1.125.0",
+    "@types/ws": "^8.18.2",
+    "@vscode/test-cli": "^0.0.16",
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "commitizen": "^6.1.1",
+    "cz-conventional-changelog": "^6.1.3",
     "husky": "^9.1.7",
-    "lint-staged": "^17.0.8",
-    "rimraf": "^6.1.2",
-    "semantic-release": "^25.0.7",
-    "semantic-release-vsce": "^6.0.22",
-    "typescript": "^7.0.2"
+    "lint-staged": "^17.7.1",
+    "rimraf": "^6.1.6",
+    "semantic-release": "^26.0.3",
+    "semantic-release-vsce": "^6.1.8",
+    "socket.io-client": "^4.8.4",
+    "typescript": "^7.1.2"
   },
-  "packageManager": "pnpm@10.15.1"
+  "packageManager": "pnpm@12.31.0"
 }

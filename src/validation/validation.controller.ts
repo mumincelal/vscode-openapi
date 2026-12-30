@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { affectsValidation, isValidationEnabled } from "../config";
 import { Logger } from "../logger";
 import { DiagnosticsService } from "./diagnostics.service";
 import { ValidationService } from "./validation.service";
@@ -34,7 +35,17 @@ export class ValidationController {
     const saveDisposable = vscode.workspace.onDidSaveTextDocument(
       async (document) => {
         await this.validateDocument(document);
+
+        // The active document can have $refs to the saved one
+        if (document !== vscode.window.activeTextEditor?.document) {
+          await this.validateActiveDocument();
+        }
       }
+    );
+
+    // Validate when a file is created, which can be the target of a $ref
+    const createDisposable = vscode.workspace.onDidCreateFiles(() =>
+      this.validateActiveDocument()
     );
 
     // Validate on document change (with debounce)
@@ -60,12 +71,24 @@ export class ValidationController {
       }
     );
 
+    // Apply changes of the validation settings
+    const configurationDisposable = vscode.workspace.onDidChangeConfiguration(
+      async (event) => {
+        if (affectsValidation(event)) {
+          this.diagnosticsService.clearAllDiagnostics();
+          await this.validateActiveDocument();
+        }
+      }
+    );
+
     // Register disposables
     this.disposables.push(
       activeEditorDisposable,
       saveDisposable,
+      createDisposable,
       changeDisposable,
-      closeDisposable
+      closeDisposable,
+      configurationDisposable
     );
 
     context.subscriptions.push(...this.disposables);
@@ -87,8 +110,25 @@ export class ValidationController {
    * @param document - The text document to validate.
    */
   private async validateDocument(document: vscode.TextDocument): Promise<void> {
+    if (!isValidationEnabled()) {
+      return;
+    }
+
+    const { version } = document;
+
     try {
       const errors = await this.validationService.validate(document);
+
+      // Drop results that are outdated by now; a change of the document
+      // schedules a new validation
+      if (
+        !isValidationEnabled() ||
+        document.isClosed ||
+        document.version !== version
+      ) {
+        return;
+      }
+
       this.diagnosticsService.updateDiagnostics(document, errors);
 
       if (errors.length > 0) {

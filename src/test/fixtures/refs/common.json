@@ -1,0 +1,8 @@
+{
+  "Error": {
+    "type": "object",
+    "properties": {
+      "cause": { "$ref": "#/Error" }
+    }
+  }
+}

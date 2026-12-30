@@ -19,7 +19,26 @@ export const parseFileContent = (content: string, ext: string) => {
     }
   } catch (error) {
     throw new Error(
-      `Failed to parse content: ${error instanceof Error ? error.message : String(error)}`
+      `Failed to parse content: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error }
     );
+  }
+};
+
+/**
+ * Parses the content of an open document based on its VS Code language.
+ * @param content - The document content.
+ * @param languageId - The language identifier of the document.
+ * @returns The parsed content.
+ */
+export const parseDocumentContent = (content: string, languageId: string) => {
+  switch (languageId) {
+    case "json":
+      return parseFileContent(content, ".json");
+    case "yaml":
+    case "yml":
+      return parseFileContent(content, ".yaml");
+    default:
+      return parseFileContent(content, ".plaintext");
   }
 };
