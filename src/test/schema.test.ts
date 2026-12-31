@@ -30,7 +30,12 @@ suite("property suggestions", () => {
   // Gets what is inserted for each suggestion at the "|" in the content
   const getSuggestions = async (content: string) => {
     const document = await openContent(content.replace("|", ""));
-    const position = document.positionAt(content.indexOf("|"));
+    // Not an offset, since documents have CRLF line endings on Windows
+    const lines = content.slice(0, content.indexOf("|")).split("\n");
+    const position = new vscode.Position(
+      lines.length - 1,
+      lines[lines.length - 1].length
+    );
     // There are none until the YAML extension has started
     const items = await waitFor(async () => {
       const list = await vscode.commands.executeCommand<vscode.CompletionList>(
